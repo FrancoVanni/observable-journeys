@@ -156,11 +156,7 @@ public abstract class BaseLogEvent<T extends BaseLogEvent<T>> {
         if (logger == null) {
             return;
         }
-        if (cause != null) {
-            // Record the error type alongside the cause. Does not overwrite an
-            // explicitly set errorType.
-            fields.putIfAbsent(FIELD_ERROR_TYPE, cause.getClass().getSimpleName());
-        }
+        enrichFields();
         String renderedMessage = render();
         switch (logTag.level()) {
             case ERROR -> {
@@ -201,7 +197,19 @@ public abstract class BaseLogEvent<T extends BaseLogEvent<T>> {
      * {@link #emit()} (without the optional message prefix).
      */
     public String toJson() {
+        enrichFields();
         return EventRenderer.toJson(SANITIZER.sanitize(fields));
+    }
+
+    /**
+     * Enriches the field map with derived values that are only known at
+     * emission time (e.g. {@code errorType} from the cause). Called by both
+     * {@link #emit()} and {@link #toJson()} so they stay consistent.
+     */
+    private void enrichFields() {
+        if (cause != null) {
+            fields.putIfAbsent(FIELD_ERROR_TYPE, cause.getClass().getSimpleName());
+        }
     }
 
     /** The event type tag. */

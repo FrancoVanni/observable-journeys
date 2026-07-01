@@ -61,4 +61,14 @@ class JourneyEventSchemaTest {
         assertThat(event.fields())
                 .containsEntry(BaseLogEvent.FIELD_ERROR_TYPE, "IllegalStateException");
     }
+
+    @Test
+    void toJsonIncludesErrorTypeWithoutCallingEmit() {
+        FailLogEvent event = LogHelper.fail(LOG, this, "persist")
+                .cause(new IllegalStateException("boom"));
+
+        String json = event.toJson();
+
+        assertThat(json).contains("\"errorType\":\"IllegalStateException\"");
+    }
 }

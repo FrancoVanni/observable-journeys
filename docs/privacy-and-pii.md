@@ -1,7 +1,33 @@
 # Privacy and PII
 
-Structured logging makes it easier to be deliberate about what you record. It
-does not protect you automatically: you still decide what goes into each field.
+Structured logging makes it easier to be deliberate about what you record. A
+basic sanitizer is applied automatically, but it does not protect you
+completely: you still decide what goes into each field.
+
+## Built-in sanitizer
+
+Before an event is emitted, its fields pass through a sanitizer
+(`io.github.observablejourneys.sanitize`). By default:
+
+- Field keys are matched **case-insensitively** against a set of sensitive
+  keys.
+- Matching values are **redacted to `"***"`** (`REDACT` mode). A `HASH` mode is
+  also available, which replaces the value with a stable, non-reversible
+  SHA-256 hash. `NONE` disables sanitization.
+- When at least one field is transformed, the event gains `sanitized=true`.
+
+Default sensitive keys: `password`, `token`, `authorization`, `email`,
+`username`, `phone`, `dni`, `document`, `cardNumber`, `cvv`, `accessToken`,
+`refreshToken`, `sessionId`.
+
+Usually-safe keys are left untouched, including: `country`, `result`, `status`,
+`errorCode`, `provider`, `paymentType`, `durationMs`, `journey`, `journeyId`,
+`flowId`, `requestId`, `traceId`, `stage`, `operation`.
+
+The sanitizer is a **guardrail, not a guarantee**. It only catches known key
+names; it will not detect a secret placed under an unexpected key or embedded in
+a larger string. Treat it as a safety net on top of careful logging, not a
+replacement for it.
 
 ## What not to log
 

@@ -1,14 +1,20 @@
 # Event taxonomy
 
 This document defines the events that make up the Observable Journeys standard.
-Each event has a fixed log level and a small set of typical fields. Two fields
-are always present on every event: `logTag` (the event type) and `operation`
-(the logical unit of work).
+Each event has a fixed log level and a small set of typical fields. Four fields
+are always present on every event: `schemaVersion`, `timestamp` (ISO-8601, UTC),
+`logTag` (the event type), and `operation` (the logical unit of work). Events
+are emitted as a single JSON object per event.
 
-A note on `CALL_RESPONSE`: it means a **technical response arrived**, not that
-the business outcome was successful. A dependency that answers with a "not
-found" status still produces a `CALL_RESPONSE`. Use `WARN` or `FAIL` to express
-the business or technical meaning of that response when needed.
+A note on `CALL_RESPONSE`: it means a **technical response arrived** from an
+external dependency, not that the business outcome was successful. A dependency
+that answers with a "not found" status still produces a `CALL_RESPONSE`. Use
+`WARN` or `FAIL` to express the business or technical meaning of that response
+when needed.
+
+A note on `WARN`: it marks a **problematic but expected functional case** (for
+example "already exists" or "invalid input"). It is not necessarily a technical
+error — reserve `FAIL` for unexpected technical failures.
 
 ---
 
@@ -161,19 +167,23 @@ LogHelper.fail(log, this, "persist_user")
 
 ## Common fields
 
-| Field        | Meaning                                              |
-|--------------|------------------------------------------------------|
-| `logTag`     | Event type (always present)                          |
-| `operation`  | Logical unit of work (always present)                |
-| `requestId`  | Per-request identifier                               |
-| `flowId`     | Correlation id spanning a whole flow                 |
-| `journeyId`  | Correlation id spanning multiple flows, if needed    |
-| `traceId`    | Distributed trace identifier, if available           |
-| `stage`      | Named stage within the work                          |
-| `status`     | Technical or functional status string                |
-| `result`     | Outcome of a completed unit of work                  |
-| `errorCode`  | Stable, generic error code                           |
-| `dependency` | Generic name of an external dependency               |
-| `method`     | Operation/verb used to call a dependency             |
-| `url`        | Target location of a dependency call                 |
-| `durationMs` | Elapsed time in milliseconds (set via `since(...)`)  |
+| Field          | Meaning                                              |
+|----------------|------------------------------------------------------|
+| `schemaVersion`| Event schema version (always present)                |
+| `timestamp`    | Event creation time, ISO-8601 UTC (always present)   |
+| `logTag`       | Event type (always present)                          |
+| `operation`    | Logical unit of work (always present)                |
+| `requestId`    | Per-request identifier                               |
+| `flowId`       | Correlation id spanning a whole flow                 |
+| `journeyId`    | Correlation id spanning multiple flows, if needed    |
+| `traceId`      | Distributed trace identifier, if available           |
+| `stage`        | Named stage within the work                          |
+| `status`       | Technical or functional status string                |
+| `result`       | Outcome of a completed unit of work                  |
+| `errorCode`    | Stable, generic error code                           |
+| `errorType`    | Simple class name of an attached cause (FAIL)        |
+| `dependency`   | Generic name of an external dependency               |
+| `method`       | Operation/verb used to call a dependency             |
+| `url`          | Target location of a dependency call                 |
+| `durationMs`   | Elapsed time in milliseconds (set via `since(...)`)  |
+| `sanitized`    | `true` when at least one field was sanitized         |

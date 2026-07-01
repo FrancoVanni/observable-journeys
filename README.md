@@ -36,6 +36,37 @@ The central idea is not to log more, but to log with structure. A small,
 consistent vocabulary makes logs queryable and lets you reconstruct a journey
 from the events themselves.
 
+Two events deserve a note because their intent is easy to confuse:
+
+- `CALL_RESPONSE` means a **technical response arrived** from an external
+  dependency. It records that the dependency answered and how long it took — it
+  does **not** assert business success. A dependency answering "not found" still
+  produces a `CALL_RESPONSE`.
+- `WARN` marks a **problematic but expected functional case** (for example
+  "already exists" or "invalid input"). It is not necessarily a technical error;
+  use `FAIL` for unexpected technical failures.
+
+## Structured output
+
+Events are emitted as a single JSON object per event via SLF4J. Every event
+always carries `schemaVersion`, `timestamp`, `logTag`, and `operation`. For
+example, an `ENTRY` followed by an `EXIT` for a successful flow:
+
+```json
+{"schemaVersion":"1","timestamp":"2026-01-01T12:00:00.000Z","logTag":"ENTRY","operation":"UserController","requestId":"req-1","flowId":"flow-1"}
+{"schemaVersion":"1","timestamp":"2026-01-01T12:00:00.058Z","logTag":"EXIT","operation":"UserController","requestId":"req-1","flowId":"flow-1","result":"SUCCESS","durationMs":58}
+```
+
+A `FAIL` event derives `errorType` from the attached cause and preserves the
+stack trace through SLF4J:
+
+```json
+{"schemaVersion":"1","timestamp":"2026-01-01T12:00:01.230Z","logTag":"FAIL","operation":"create_user","flowId":"flow-1","stage":"persist","errorCode":"ERR_INTERNAL","errorType":"IllegalStateException"}
+```
+
+The JSON is produced by a small, dependency-free renderer for flat, scalar
+fields. It is not a general-purpose JSON library.
+
 ## Event taxonomy
 
 | Event           | Level | When to use it                                   | Typical fields                                  |
@@ -137,8 +168,15 @@ Runnable-style examples live under
 
 ## Privacy and PII
 
-Structured logging makes it easier to be deliberate about what you log. Do not
-log values such as:
+Structured logging makes it easier to be deliberate about what you log. A
+built-in sanitizer runs before every event is emitted: fields whose keys are
+considered sensitive (case-insensitive) are redacted to `"***"` by default, and
+the event is marked with `sanitized=true`. Covered keys include `password`,
+`token`, `authorization`, `email`, `username`, `phone`, `dni`, `document`,
+`cardNumber`, `cvv`, `accessToken`, `refreshToken`, and `sessionId`.
+
+The sanitizer is a basic guardrail, not a substitute for care. Do not rely on it
+to catch everything — still avoid logging values such as:
 
 - emails
 - usernames
@@ -172,6 +210,20 @@ See [docs/production-debugging.md](docs/production-debugging.md).
 This is a reference implementation, not a production-ready logging library. It
 is meant to illustrate the standard clearly, not to be dropped into production
 as-is.
+
+## What this is not
+
+Observable Journeys is a small logging convention. It does **not** replace:
+
+- **OpenTelemetry** or distributed tracing — there is no span propagation,
+  context propagation, or trace collection here.
+- **Datadog, CloudWatch**, or any other observability backend — the project
+  emits plain SLF4J log lines; where they go and how they are queried is your
+  platform's job.
+- **Metrics systems** — it does not aggregate counters, gauges, or histograms.
+
+It is complementary: use it to make your logs structured and journey-oriented,
+alongside whatever tracing and metrics stack you already run.
 
 ## How to run
 
