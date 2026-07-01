@@ -48,24 +48,35 @@ Two events deserve a note because their intent is easy to confuse:
 
 ## Structured output
 
-Events are emitted as a single JSON object per event via SLF4J. Every event
-always carries `schemaVersion`, `timestamp`, `logTag`, and `operation`. For
-example, an `ENTRY` followed by an `EXIT` for a successful flow:
+Events are emitted through SLF4J as **human-readable structured text** by
+default. The format is `[TAG] operation | key=value key=value`:
+
+```
+INFO  i.g.o.e.m.UserController - [ENTRY] UserController | requestId=a3f1c9e2 flowId=flow-001 channel=web
+INFO  i.g.o.e.m.UserController - [EXIT] UserController | requestId=a3f1c9e2 flowId=flow-001 result=SUCCESS durationMs=58
+```
+
+**Machine-readable JSON** is available through the `toJson()` method on every
+event. Production appenders (Logstash Encoder, CloudWatch JSON, Datadog log
+pipelines) can call `toJson()` to index each field individually:
 
 ```json
-{"schemaVersion":"1","timestamp":"2026-01-01T12:00:00.000Z","logTag":"ENTRY","operation":"UserController","requestId":"req-1","flowId":"flow-1"}
-{"schemaVersion":"1","timestamp":"2026-01-01T12:00:00.058Z","logTag":"EXIT","operation":"UserController","requestId":"req-1","flowId":"flow-1","result":"SUCCESS","durationMs":58}
+{"schemaVersion":"1","timestamp":"2026-01-01T12:00:00.000Z","logTag":"ENTRY","operation":"UserController","requestId":"a3f1c9e2","flowId":"flow-001","channel":"web"}
+{"schemaVersion":"1","timestamp":"2026-01-01T12:00:00.058Z","logTag":"EXIT","operation":"UserController","requestId":"a3f1c9e2","flowId":"flow-001","result":"SUCCESS","durationMs":58}
 ```
 
 A `FAIL` event derives `errorType` from the attached cause and preserves the
 stack trace through SLF4J:
 
-```json
-{"schemaVersion":"1","timestamp":"2026-01-01T12:00:01.230Z","logTag":"FAIL","operation":"create_user","flowId":"flow-1","stage":"persist","errorCode":"ERR_INTERNAL","errorType":"IllegalStateException"}
+```
+ERROR i.g.o.e.h.CreateUserUseCase - [FAIL] CreateUserUseCase | flowId=flow-001 stage=persist errorCode=ERR_INTERNAL errorType=IllegalStateException
+  java.lang.IllegalStateException: boom
+    at ...
 ```
 
-The JSON is produced by a small, dependency-free renderer for flat, scalar
-fields. It is not a general-purpose JSON library.
+This project is a **reference implementation**, not a production logging
+backend. It defines the event grammar and provides a working core; how you
+route, store, and query logs depends on your infrastructure.
 
 ## Event taxonomy
 

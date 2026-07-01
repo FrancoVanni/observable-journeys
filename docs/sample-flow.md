@@ -60,12 +60,13 @@ INFO  i.g.o.e.m.UserController         - [EXIT] UserController | requestId=d4f2b
 ## PII sanitization in action
 
 A developer logs sensitive fields by mistake. The sanitizer masks them
-automatically:
+automatically — secrets are fully redacted, identifiers are partially masked:
 
 ```java
 LogHelper.step(log, "identify_user")
         .field("email", "alice@example.com")
         .field("documentNumber", "30111222")
+        .field("token", "eyJhbGciOi.payload.sig")
         .field("userId", "usr-88001")
         .flowId("flow-003")
         .emit();
@@ -74,12 +75,13 @@ LogHelper.step(log, "identify_user")
 Output:
 
 ```
-INFO  i.g.o.e.h.CreateUserUseCase      - [STEP] identify_user | email=a***@example.com documentNumber=***1222 userId=usr-88001 flowId=flow-003 sanitized=true
+INFO  i.g.o.e.h.CreateUserUseCase      - [STEP] identify_user | email=a***@example.com documentNumber=***1222 token=*** userId=usr-88001 flowId=flow-003 sanitized=true
 ```
 
 Note:
-- `email` → partial mask: first char + `***` + `@domain`
-- `documentNumber` → last 4 digits preserved: `***1222`
+- `email` → identifier, partial mask: first char + `***` + `@domain`
+- `documentNumber` → identifier, last 4 digits preserved: `***1222`
+- `token` → secret, fully redacted: `***` (no characters leak)
 - `userId` → untouched (not a sensitive key)
 - `sanitized=true` → signals that redaction was applied
 

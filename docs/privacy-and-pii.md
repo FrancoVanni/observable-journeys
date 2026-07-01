@@ -7,18 +7,28 @@ completely: you still decide what goes into each field.
 ## Built-in sanitizer
 
 Before an event is emitted, its fields pass through a sanitizer
-(`io.github.observablejourneys.sanitize`). By default:
+(`io.github.observablejourneys.sanitize`). The sanitizer distinguishes between
+two categories of sensitive data:
 
-- Field keys are matched **case-insensitively** against a set of sensitive
-  keys.
-- Matching values are **redacted to `"***"`** (`REDACT` mode). A `HASH` mode is
-  also available, which replaces the value with a stable, non-reversible
-  SHA-256 hash. `NONE` disables sanitization.
-- When at least one field is transformed, the event gains `sanitized=true`.
+**Secrets** — values that must never be partially revealed. Always fully
+redacted to `"***"`, regardless of mode. No first/last character leaks:
+`password`, `token`, `authorization`, `accessToken`, `refreshToken`,
+`sessionId`, `cardNumber`, `cvv`.
 
-Default sensitive keys: `password`, `token`, `authorization`, `email`,
-`username`, `phone`, `dni`, `document`, `cardNumber`, `cvv`, `accessToken`,
-`refreshToken`, `sessionId`.
+**Identifiers** — values that identify a person, where partial masking is
+acceptable for debugging:
+`email`, `username`, `phone`, `dni`, `document`.
+
+Partial masking rules for identifiers:
+- Email: first char + `***` + `@domain` → `j***@example.com`
+- Numeric (≥4 digits): `***` + last 4 → `***1222`
+- Short (≤3 chars): full `***`
+- Generic: first char + `***` + last char → `j***e`
+
+A `HASH` mode is also available (stable SHA-256, non-reversible) for identifiers.
+Secrets are always `"***"` even in HASH mode.
+
+When at least one field is transformed, the event gains `sanitized=true`.
 
 Usually-safe keys are left untouched, including: `channel`, `result`, `status`,
 `errorCode`, `provider`, `durationMs`, `journey`, `journeyId`,
