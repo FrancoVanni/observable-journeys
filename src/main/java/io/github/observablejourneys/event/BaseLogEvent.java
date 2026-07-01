@@ -3,6 +3,7 @@ package io.github.observablejourneys.event;
 import io.github.observablejourneys.LogTag;
 import org.slf4j.Logger;
 
+import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -34,6 +35,15 @@ public abstract class BaseLogEvent<T extends BaseLogEvent<T>> {
     public static final String FIELD_OPERATION = "operation";
     /** Field key used to record a computed duration in milliseconds. */
     public static final String FIELD_DURATION_MS = "durationMs";
+    /** Field key used to record the schema version of the event. */
+    public static final String FIELD_SCHEMA_VERSION = "schemaVersion";
+    /** Field key used to record the event creation timestamp (ISO-8601, UTC). */
+    public static final String FIELD_TIMESTAMP = "timestamp";
+    /** Field key used to record the type of an attached error cause. */
+    public static final String FIELD_ERROR_TYPE = "errorType";
+
+    /** Current schema version emitted with every event. */
+    public static final String SCHEMA_VERSION = "1";
 
     private final Logger logger;
     private final LogTag logTag;
@@ -47,7 +57,9 @@ public abstract class BaseLogEvent<T extends BaseLogEvent<T>> {
         this.logger = logger;
         this.logTag = logTag;
         this.operation = operation;
-        // Every event always carries its tag and operation.
+        // Every event always carries schema version, timestamp, tag and operation.
+        this.fields.put(FIELD_SCHEMA_VERSION, SCHEMA_VERSION);
+        this.fields.put(FIELD_TIMESTAMP, Instant.now().toString());
         this.fields.put(FIELD_LOG_TAG, logTag);
         this.fields.put(FIELD_OPERATION, operation);
     }
@@ -139,6 +151,11 @@ public abstract class BaseLogEvent<T extends BaseLogEvent<T>> {
         if (logger == null) {
             return;
         }
+        if (cause != null) {
+            // Record the error type alongside the cause. Does not overwrite an
+            // explicitly set errorType.
+            fields.putIfAbsent(FIELD_ERROR_TYPE, cause.getClass().getSimpleName());
+        }
         String renderedMessage = render();
         switch (logTag.level()) {
             case ERROR -> {
@@ -162,15 +179,24 @@ public abstract class BaseLogEvent<T extends BaseLogEvent<T>> {
     }
 
     /**
-     * Builds the textual representation written to the log. Renders the fields
-     * map as a structure, optionally prefixed by the message. This is
-     * intentionally simple; a real JSON encoder is out of scope for now.
+     * Builds the JSON representation written to the log, optionally prefixed by
+     * the message. Values are rendered by {@link EventRenderer}.
      */
     private String render() {
+        String json = toJson();
         if (message != null && !message.isBlank()) {
-            return message + " " + fields;
+            return message + " " + json;
         }
-        return fields.toString();
+        return json;
+    }
+
+    /**
+     * Renders the current fields of this event as a JSON object string. This is
+     * the same structured payload written by {@link #emit()} (without the
+     * optional message prefix).
+     */
+    public String toJson() {
+        return EventRenderer.toJson(fields);
     }
 
     /** The event type tag. */
