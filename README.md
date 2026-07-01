@@ -234,6 +234,7 @@ mvn clean verify
 ## Documentation
 
 - [Event taxonomy](docs/event-taxonomy.md)
+- [Sample flow](docs/sample-flow.md)
 - [Examples](docs/examples.md)
 - [Anti-patterns](docs/anti-patterns.md)
 - [Migration guide](docs/migration-guide.md)
