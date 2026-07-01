@@ -39,16 +39,19 @@
             <version>${slf4j.version}</version>
         </dependency>
 
-        <!-- Spring AOP: only to provide a conceptual aspect example -->
+        <!-- Spring AOP: only for the conceptual aspect example.
+             Marked optional so consumers of the core do not inherit it. -->
         <dependency>
             <groupId>org.springframework</groupId>
             <artifactId>spring-aop</artifactId>
             <version>${spring.version}</version>
+            <optional>true</optional>
         </dependency>
         <dependency>
             <groupId>org.aspectj</groupId>
             <artifactId>aspectjweaver</artifactId>
             <version>1.9.22</version>
+            <optional>true</optional>
         </dependency>
 
         <!-- Test dependencies -->
