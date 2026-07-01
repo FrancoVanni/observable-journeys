@@ -1,6 +1,8 @@
 package io.github.observablejourneys.event;
 
 import io.github.observablejourneys.LogTag;
+import io.github.observablejourneys.sanitize.DefaultLogSanitizer;
+import io.github.observablejourneys.sanitize.LogSanitizer;
 import org.slf4j.Logger;
 
 import java.time.Instant;
@@ -44,6 +46,9 @@ public abstract class BaseLogEvent<T extends BaseLogEvent<T>> {
 
     /** Current schema version emitted with every event. */
     public static final String SCHEMA_VERSION = "1";
+
+    /** Sanitizer applied to every event's fields before rendering. */
+    private static final LogSanitizer SANITIZER = new DefaultLogSanitizer();
 
     private final Logger logger;
     private final LogTag logTag;
@@ -191,12 +196,12 @@ public abstract class BaseLogEvent<T extends BaseLogEvent<T>> {
     }
 
     /**
-     * Renders the current fields of this event as a JSON object string. This is
-     * the same structured payload written by {@link #emit()} (without the
-     * optional message prefix).
+     * Renders the current fields of this event as a JSON object string, after
+     * applying the sanitizer. This is the same structured payload written by
+     * {@link #emit()} (without the optional message prefix).
      */
     public String toJson() {
-        return EventRenderer.toJson(fields);
+        return EventRenderer.toJson(SANITIZER.sanitize(fields));
     }
 
     /** The event type tag. */
