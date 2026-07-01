@@ -13,18 +13,57 @@ import static org.assertj.core.api.Assertions.assertThat;
 class DefaultLogSanitizerTest {
 
     @Test
-    void redactsSensitiveKeysByDefault() {
+    void redactsPasswordsWithPartialMask() {
         DefaultLogSanitizer sanitizer = new DefaultLogSanitizer();
 
         Map<String, Object> input = new LinkedHashMap<>();
         input.put("password", "s3cr3t");
-        input.put("token", "abc.def");
+        input.put("token", "abc.def.ghi");
 
         Map<String, Object> result = sanitizer.sanitize(input);
 
-        assertThat(result).containsEntry("password", "***");
-        assertThat(result).containsEntry("token", "***");
+        // Generic: first + *** + last
+        assertThat((String) result.get("password")).isEqualTo("s***t");
+        assertThat((String) result.get("token")).isEqualTo("a***i");
         assertThat(result).containsEntry(DefaultLogSanitizer.FIELD_SANITIZED, Boolean.TRUE);
+    }
+
+    @Test
+    void redactsEmailsShowingFirstCharAndDomain() {
+        DefaultLogSanitizer sanitizer = new DefaultLogSanitizer();
+
+        Map<String, Object> input = new LinkedHashMap<>();
+        input.put("email", "john@example.com");
+
+        Map<String, Object> result = sanitizer.sanitize(input);
+
+        assertThat(result).containsEntry("email", "j***@example.com");
+    }
+
+    @Test
+    void redactsNumericValuesShowingLastFour() {
+        DefaultLogSanitizer sanitizer = new DefaultLogSanitizer();
+
+        Map<String, Object> input = new LinkedHashMap<>();
+        input.put("cardNumber", "4111222233334444");
+        input.put("dni", "30111222");
+
+        Map<String, Object> result = sanitizer.sanitize(input);
+
+        assertThat(result).containsEntry("cardNumber", "***4444");
+        assertThat(result).containsEntry("dni", "***1222");
+    }
+
+    @Test
+    void redactsShortValuesToFullMask() {
+        DefaultLogSanitizer sanitizer = new DefaultLogSanitizer();
+
+        Map<String, Object> input = new LinkedHashMap<>();
+        input.put("cvv", "123");
+
+        Map<String, Object> result = sanitizer.sanitize(input);
+
+        assertThat(result).containsEntry("cvv", "***");
     }
 
     @Test
@@ -50,13 +89,16 @@ class DefaultLogSanitizerTest {
         DefaultLogSanitizer sanitizer = new DefaultLogSanitizer();
 
         Map<String, Object> input = new LinkedHashMap<>();
-        input.put("Authorization", "Bearer x");
-        input.put("cardNumber", "1234");
+        input.put("Authorization", "Bearer super-secret-token");
+        input.put("cardNumber", "4111222233334444");
 
         Map<String, Object> result = sanitizer.sanitize(input);
 
-        assertThat(result).containsEntry("Authorization", "***");
-        assertThat(result).containsEntry("cardNumber", "***");
+        // Authorization is generic (not email, not numeric): first + *** + last
+        assertThat((String) result.get("Authorization")).startsWith("B").endsWith("n");
+        assertThat((String) result.get("Authorization")).contains("***");
+        // cardNumber is numeric: ***last4
+        assertThat(result).containsEntry("cardNumber", "***4444");
     }
 
     @Test

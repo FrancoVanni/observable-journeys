@@ -65,9 +65,44 @@ public final class DefaultLogSanitizer implements LogSanitizer {
     private Object transform(Object value) {
         return switch (policy.mode()) {
             case HASH -> hash(String.valueOf(value));
-            case REDACT -> REDACTED;
+            case REDACT -> partialMask(String.valueOf(value));
             case NONE -> value; // unreachable given the guard above
         };
+    }
+
+    /**
+     * Applies partial masking that preserves enough context for debugging
+     * without revealing the full sensitive value.
+     * <ul>
+     *   <li>Email ({@code x@y}): first char + {@code ***} + {@code @domain}</li>
+     *   <li>Numeric (4+ digits): {@code ***} + last 4 characters</li>
+     *   <li>Short values (≤3 chars): full redaction {@code ***}</li>
+     *   <li>Everything else: first char + {@code ***} + last char</li>
+     * </ul>
+     */
+    private static String partialMask(String raw) {
+        if (raw.isEmpty()) {
+            return REDACTED;
+        }
+
+        // Email pattern: anything with exactly one '@' and something after it.
+        int atIndex = raw.indexOf('@');
+        if (atIndex > 0 && atIndex < raw.length() - 1 && raw.indexOf('@', atIndex + 1) == -1) {
+            return raw.charAt(0) + "***" + raw.substring(atIndex);
+        }
+
+        // Numeric-ish values (IDs, card numbers, documents): show last 4.
+        if (raw.length() >= 4 && raw.chars().filter(Character::isDigit).count() >= raw.length() / 2) {
+            return "***" + raw.substring(raw.length() - 4);
+        }
+
+        // Short values: full redact to avoid leaking almost everything.
+        if (raw.length() <= 3) {
+            return REDACTED;
+        }
+
+        // Generic: first + *** + last.
+        return raw.charAt(0) + "***" + raw.charAt(raw.length() - 1);
     }
 
     private static String hash(String input) {

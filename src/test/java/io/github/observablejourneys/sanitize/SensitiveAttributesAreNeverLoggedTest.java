@@ -9,29 +9,34 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * End-to-end check that sensitive values never reach the structured output of
- * an event.
+ * an event, and that partial masking is applied.
  */
 class SensitiveAttributesAreNeverLoggedTest {
 
     private static final Logger LOG = LoggerFactory.getLogger(SensitiveAttributesAreNeverLoggedTest.class);
 
     @Test
-    void sensitiveValuesAreNotPresentInJsonOutput() {
+    void sensitiveValuesArePartiallyMaskedInJsonOutput() {
         String json = LogHelper.entry(LOG, this)
                 .field("password", "s3cr3t")
-                .field("authorization", "Bearer super-secret-token")
-                .field("email", "user@example.test")
+                .field("email", "alice@example.com")
+                .field("dni", "30111222")
                 .flowId("flow-1")
                 .toJson();
 
+        // Raw values must never appear.
         assertThat(json).doesNotContain("s3cr3t");
-        assertThat(json).doesNotContain("super-secret-token");
-        assertThat(json).doesNotContain("user@example.test");
+        assertThat(json).doesNotContain("alice@example.com");
+        assertThat(json).doesNotContain("30111222");
 
-        // Non-sensitive context is preserved, and the sanitized marker is set.
+        // Partial masks are present.
+        assertThat(json).contains("a***@example.com");  // email: first char + domain
+        assertThat(json).contains("***1222");           // dni: last 4
+        assertThat(json).contains("s***t");             // password: first + last
+
+        // Non-sensitive context preserved.
         assertThat(json).contains("\"flowId\":\"flow-1\"");
         assertThat(json).contains("\"sanitized\":true");
-        assertThat(json).contains("\"password\":\"***\"");
     }
 
     @Test

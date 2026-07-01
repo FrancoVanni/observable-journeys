@@ -180,15 +180,42 @@ public abstract class BaseLogEvent<T extends BaseLogEvent<T>> {
     }
 
     /**
-     * Builds the JSON representation written to the log, optionally prefixed by
-     * the message. Values are rendered by {@link EventRenderer}.
+     * Builds the human-readable representation written to SLF4J.
+     * Format: {@code [TAG] operation | key=val key=val}
+     *
+     * <p>Fields that are always present ({@code schemaVersion}, {@code timestamp},
+     * {@code logTag}, {@code operation}) are not repeated in the key=val tail
+     * because they are already expressed in the prefix.
      */
     private String render() {
-        String json = toJson();
-        if (message != null && !message.isBlank()) {
-            return message + " " + json;
+        enrichFields();
+        Map<String, Object> sanitized = SANITIZER.sanitize(fields);
+
+        StringBuilder sb = new StringBuilder(64);
+        sb.append('[').append(logTag.name()).append("] ").append(operation);
+
+        // Append non-structural fields as key=val pairs.
+        boolean firstPair = true;
+        for (Map.Entry<String, Object> entry : sanitized.entrySet()) {
+            String key = entry.getKey();
+            // Skip fields already expressed in the prefix.
+            if (FIELD_SCHEMA_VERSION.equals(key) || FIELD_TIMESTAMP.equals(key)
+                    || FIELD_LOG_TAG.equals(key) || FIELD_OPERATION.equals(key)) {
+                continue;
+            }
+            Object value = entry.getValue();
+            if (value == null) {
+                continue;
+            }
+            if (firstPair) {
+                sb.append(" | ");
+                firstPair = false;
+            } else {
+                sb.append(' ');
+            }
+            sb.append(key).append('=').append(value);
         }
-        return json;
+        return sb.toString();
     }
 
     /**
