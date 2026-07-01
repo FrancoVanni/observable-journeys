@@ -20,8 +20,8 @@ Default sensitive keys: `password`, `token`, `authorization`, `email`,
 `username`, `phone`, `dni`, `document`, `cardNumber`, `cvv`, `accessToken`,
 `refreshToken`, `sessionId`.
 
-Usually-safe keys are left untouched, including: `country`, `result`, `status`,
-`errorCode`, `provider`, `paymentType`, `durationMs`, `journey`, `journeyId`,
+Usually-safe keys are left untouched, including: `channel`, `result`, `status`,
+`errorCode`, `provider`, `durationMs`, `journey`, `journeyId`,
 `flowId`, `requestId`, `traceId`, `stage`, `operation`.
 
 The sanitizer is a **guardrail, not a guarantee**. It only catches known key

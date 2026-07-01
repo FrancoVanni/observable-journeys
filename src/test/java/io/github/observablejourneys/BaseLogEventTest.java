@@ -23,12 +23,12 @@ class BaseLogEventTest {
         EntryLogEvent event = LogHelper.entry(LOG, this)
                 .requestId("req-1")
                 .flowId("flow-1")
-                .field("country", "XX");
+                .field("channel", "web");
 
         assertThat(event.fields())
                 .containsEntry("requestId", "req-1")
                 .containsEntry("flowId", "flow-1")
-                .containsEntry("country", "XX");
+                .containsEntry("channel", "web");
     }
 
     @Test

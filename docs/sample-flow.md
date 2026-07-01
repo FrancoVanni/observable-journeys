@@ -10,7 +10,7 @@ through validation, persists the user, calls an external service for
 verification, and returns.
 
 ```
-INFO  i.g.o.e.m.UserController         - [ENTRY] UserController | requestId=a3f1c9e2 flowId=flow-001 country=AR
+INFO  i.g.o.e.m.UserController         - [ENTRY] UserController | requestId=a3f1c9e2 flowId=flow-001 channel=web
 INFO  i.g.o.e.h.CreateUserUseCase      - [STEP] validate_input | flowId=flow-001 status=ok
 INFO  i.g.o.e.h.CreateUserUseCase      - [STEP] persist_user | flowId=flow-001 userId=usr-77012 status=ok
 INFO  i.g.o.e.h.ExternalProviderAdapt  - [CALL] ExternalProviderAdapter | flowId=flow-001 dependency=external-service method=POST
@@ -21,7 +21,7 @@ INFO  i.g.o.e.m.UserController         - [EXIT] UserController | requestId=a3f1c
 Structured JSON available via `toJson()` for appender indexing:
 
 ```json
-{"schemaVersion":"1","timestamp":"2026-01-15T14:00:01.102Z","logTag":"ENTRY","operation":"UserController","requestId":"a3f1c9e2","flowId":"flow-001","country":"AR"}
+{"schemaVersion":"1","timestamp":"2026-01-15T14:00:01.102Z","logTag":"ENTRY","operation":"UserController","requestId":"a3f1c9e2","flowId":"flow-001","channel":"web"}
 {"schemaVersion":"1","timestamp":"2026-01-15T14:00:01.108Z","logTag":"STEP","operation":"validate_input","flowId":"flow-001","status":"ok"}
 {"schemaVersion":"1","timestamp":"2026-01-15T14:00:01.250Z","logTag":"STEP","operation":"persist_user","flowId":"flow-001","userId":"usr-77012","status":"ok"}
 {"schemaVersion":"1","timestamp":"2026-01-15T14:00:01.255Z","logTag":"CALL","operation":"ExternalProviderAdapter","flowId":"flow-001","dependency":"external-service","method":"POST"}
@@ -34,7 +34,7 @@ Structured JSON available via `toJson()` for appender indexing:
 The same flow, but the external service responds with a 503 after 1.2 seconds.
 
 ```
-INFO  i.g.o.e.m.UserController         - [ENTRY] UserController | requestId=c2e9a1b4 flowId=flow-002 country=AR
+INFO  i.g.o.e.m.UserController         - [ENTRY] UserController | requestId=c2e9a1b4 flowId=flow-002 channel=web
 INFO  i.g.o.e.h.CreateUserUseCase      - [STEP] validate_input | flowId=flow-002 status=ok
 INFO  i.g.o.e.h.CreateUserUseCase      - [STEP] persist_user | flowId=flow-002 userId=usr-88003 status=ok
 INFO  i.g.o.e.h.ExternalProviderAdapt  - [CALL] ExternalProviderAdapter | flowId=flow-002 dependency=external-service method=POST
@@ -51,7 +51,7 @@ ERROR i.g.o.e.h.CreateUserUseCase      - [FAIL] CreateUserUseCase | flowId=flow-
 An expected functional case: the user was already registered.
 
 ```
-INFO  i.g.o.e.m.UserController         - [ENTRY] UserController | requestId=d4f2b1c8 flowId=flow-003 country=MX
+INFO  i.g.o.e.m.UserController         - [ENTRY] UserController | requestId=d4f2b1c8 flowId=flow-003 channel=mobile
 INFO  i.g.o.e.h.CreateUserUseCase      - [STEP] validate_input | flowId=flow-003 status=ok
 WARN  i.g.o.e.h.CreateUserUseCase      - [WARN] CreateUserUseCase | flowId=flow-003 stage=create_user status=ALREADY_EXISTS
 INFO  i.g.o.e.m.UserController         - [EXIT] UserController | requestId=d4f2b1c8 flowId=flow-003 result=ALREADY_EXISTS durationMs=35

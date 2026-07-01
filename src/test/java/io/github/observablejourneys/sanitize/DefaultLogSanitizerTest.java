@@ -71,7 +71,7 @@ class DefaultLogSanitizerTest {
         DefaultLogSanitizer sanitizer = new DefaultLogSanitizer();
 
         Map<String, Object> input = new LinkedHashMap<>();
-        input.put("country", "XX");
+        input.put("channel", "web");
         input.put("status", "ok");
         input.put("errorCode", "ERR_VALIDATION");
         input.put("durationMs", 42L);
