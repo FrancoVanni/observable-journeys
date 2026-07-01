@@ -13,13 +13,13 @@ import java.util.Map;
  * <p>Behaviour:
  * <ul>
  *   <li>non-sensitive keys are copied unchanged;</li>
- *   <li>sensitive keys are redacted to {@code "***"} or replaced by a stable
- *       SHA-256 hash, depending on the policy mode;</li>
+ *   <li><strong>secrets</strong> (passwords, tokens, auth headers) are always
+ *       fully redacted to {@code "***"} — no characters leak;</li>
+ *   <li><strong>identifiers</strong> (emails, phone, document numbers) are
+ *       partially masked: enough for debugging, not enough to identify;</li>
  *   <li>when at least one field is transformed, a {@code sanitized=true} marker
  *       is added.</li>
  * </ul>
- *
- * <p>The field key used to record the sanitization marker.
  */
 public final class DefaultLogSanitizer implements LogSanitizer {
 
@@ -48,8 +48,15 @@ public final class DefaultLogSanitizer implements LogSanitizer {
             String key = entry.getKey();
             Object value = entry.getValue();
 
-            if (value != null && policy.mode() != SanitizationMode.NONE && policy.isSensitive(key)) {
-                result.put(key, transform(value));
+            if (value == null || policy.mode() == SanitizationMode.NONE) {
+                result.put(key, value);
+            } else if (policy.isSecret(key)) {
+                // Secrets: always full redaction, never reveal any character.
+                result.put(key, REDACTED);
+                sanitizedAny = true;
+            } else if (policy.isIdentifier(key)) {
+                // Identifiers: partial masking or hash depending on mode.
+                result.put(key, transformIdentifier(String.valueOf(value)));
                 sanitizedAny = true;
             } else {
                 result.put(key, value);
@@ -62,11 +69,11 @@ public final class DefaultLogSanitizer implements LogSanitizer {
         return result;
     }
 
-    private Object transform(Object value) {
+    private Object transformIdentifier(String raw) {
         return switch (policy.mode()) {
-            case HASH -> hash(String.valueOf(value));
-            case REDACT -> partialMask(String.valueOf(value));
-            case NONE -> value; // unreachable given the guard above
+            case HASH -> hash(raw);
+            case REDACT -> partialMask(raw);
+            case NONE -> raw; // unreachable given the guard above
         };
     }
 

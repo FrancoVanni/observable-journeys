@@ -29,10 +29,12 @@ class SensitiveAttributesAreNeverLoggedTest {
         assertThat(json).doesNotContain("alice@example.com");
         assertThat(json).doesNotContain("30111222");
 
-        // Partial masks are present.
+        // Secrets: full redaction.
+        assertThat(json).contains("\"password\":\"***\"");
+
+        // Identifiers: partial masks.
         assertThat(json).contains("a***@example.com");  // email: first char + domain
         assertThat(json).contains("***1222");           // dni: last 4
-        assertThat(json).contains("s***t");             // password: first + last
 
         // Non-sensitive context preserved.
         assertThat(json).contains("\"flowId\":\"flow-1\"");

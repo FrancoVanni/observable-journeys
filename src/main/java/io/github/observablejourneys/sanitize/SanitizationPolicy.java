@@ -7,44 +7,65 @@ import java.util.Set;
 /**
  * Decides which field keys are sensitive and how they should be transformed.
  *
- * <p>A policy pairs a set of sensitive keys (matched case-insensitively) with a
- * {@link SanitizationMode}. The default policy uses {@link DefaultSensitiveKeys}
- * with {@link SanitizationMode#REDACT}.
+ * <p>A policy distinguishes between <em>secrets</em> (always fully redacted) and
+ * <em>identifiers</em> (partial masking allowed). The {@link SanitizationMode}
+ * only applies to identifiers; secrets are always {@code "***"} regardless of
+ * mode.
  */
 public final class SanitizationPolicy {
 
-    private final Set<String> sensitiveKeys;
+    private final Set<String> secrets;
+    private final Set<String> identifiers;
     private final SanitizationMode mode;
 
     /**
      * Creates a policy.
      *
-     * @param sensitiveKeys keys to treat as sensitive (compared lowercased)
-     * @param mode          how to transform sensitive values
+     * @param secrets     keys that must always be fully redacted
+     * @param identifiers keys that allow partial masking
+     * @param mode        how to transform identifier values
      */
-    public SanitizationPolicy(Set<String> sensitiveKeys, SanitizationMode mode) {
-        Set<String> normalized = new LinkedHashSet<>();
-        for (String key : sensitiveKeys) {
-            if (key != null) {
-                normalized.add(key.toLowerCase(Locale.ROOT));
-            }
-        }
-        this.sensitiveKeys = normalized;
+    public SanitizationPolicy(Set<String> secrets, Set<String> identifiers, SanitizationMode mode) {
+        this.secrets = normalize(secrets);
+        this.identifiers = normalize(identifiers);
         this.mode = mode;
     }
 
-    /** The default policy: default sensitive keys, {@code REDACT} mode. */
+    /** The default policy: default secrets/identifiers, {@code REDACT} mode. */
     public static SanitizationPolicy defaultPolicy() {
-        return new SanitizationPolicy(DefaultSensitiveKeys.KEYS, SanitizationMode.REDACT);
+        return new SanitizationPolicy(
+                DefaultSensitiveKeys.SECRETS,
+                DefaultSensitiveKeys.IDENTIFIERS,
+                SanitizationMode.REDACT);
     }
 
-    /** Whether the given field key is considered sensitive. */
+    /** Whether the given key is a secret (full redaction always). */
+    public boolean isSecret(String key) {
+        return key != null && secrets.contains(key.toLowerCase(Locale.ROOT));
+    }
+
+    /** Whether the given key is an identifier (partial masking allowed). */
+    public boolean isIdentifier(String key) {
+        return key != null && identifiers.contains(key.toLowerCase(Locale.ROOT));
+    }
+
+    /** Whether the key is sensitive at all (secret or identifier). */
     public boolean isSensitive(String key) {
-        return key != null && sensitiveKeys.contains(key.toLowerCase(Locale.ROOT));
+        return isSecret(key) || isIdentifier(key);
     }
 
-    /** The transformation mode applied to sensitive values. */
+    /** The transformation mode for identifiers. */
     public SanitizationMode mode() {
         return mode;
+    }
+
+    private static Set<String> normalize(Set<String> keys) {
+        Set<String> result = new LinkedHashSet<>();
+        for (String key : keys) {
+            if (key != null) {
+                result.add(key.toLowerCase(Locale.ROOT));
+            }
+        }
+        return result;
     }
 }
