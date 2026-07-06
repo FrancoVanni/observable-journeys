@@ -180,14 +180,19 @@ Runnable-style examples live under
 ## Privacy and PII
 
 Structured logging makes it easier to be deliberate about what you log. A
-built-in sanitizer runs before every event is emitted: fields whose keys are
-considered sensitive (case-insensitive) are redacted to `"***"` by default, and
-the event is marked with `sanitized=true`. Covered keys include `password`,
-`token`, `authorization`, `email`, `username`, `phone`, `dni`, `document`,
-`cardNumber`, `cvv`, `accessToken`, `refreshToken`, and `sessionId`.
+built-in sanitizer runs before every event is emitted:
 
-The sanitizer is a basic guardrail, not a substitute for care. Do not rely on it
-to catch everything — still avoid logging values such as:
+- **Secrets** such as `password`, `token`, `authorization`, `accessToken`,
+  `refreshToken`, `sessionId`, `cardNumber`, and `cvv` are **fully redacted** to
+  `"***"` — no characters leak.
+- **Identifiers** such as `email`, `username`, `phone`, `dni`, and `document`
+  are **partially masked** (first char + domain for emails, last 4 digits for
+  numbers) — enough for debugging, not enough to identify.
+- When at least one field is transformed, the event is marked with
+  `sanitized=true`.
+
+The sanitizer is a guardrail, not a complete data-loss-prevention system. Do not
+rely on it to catch everything — still avoid logging values such as:
 
 - emails
 - usernames
