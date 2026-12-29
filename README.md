@@ -1,5 +1,7 @@
 # Observable Journeys
 
+[![CI](https://github.com/FrancoVanni/observable-journeys/actions/workflows/ci.yml/badge.svg)](https://github.com/FrancoVanni/observable-journeys/actions/workflows/ci.yml)
+
 Logs should not be isolated messages.
 They should help reconstruct the journey of a request.
 
